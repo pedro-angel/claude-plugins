@@ -19,6 +19,20 @@
         "ref": "v0.3.1",
         "sha": "0d31dd72b54103dd0c0013b1d5a8827fbaa31108"
       }
+    },
+    {
+      "name": "bambu-retarget",
+      "description": "Re-target a multi-part Bambu Studio 3MF to one plate on a Bambu Lab A1 with AMS, with joint clearances restored after scaling.",
+      "version": "0.1.0",
+      "author": {
+        "name": "pedro-angel"
+      },
+      "source": {
+        "source": "github",
+        "repo": "pedro-angel/bambu-retarget",
+        "ref": "v0.1.0",
+        "sha": "d076af82819adef5ad8675d880de060801bdfdc9"
+      }
     }
   ]
 }
