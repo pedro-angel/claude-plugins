@@ -1,6 +1,6 @@
 {
   "name": "pedro-angel",
-  "description": "Claude Code plugins maintained by pedro-angel, each pinned to an exact commit.",
+  "description": "Claude Code plugins maintained by pedro-angel.",
   "owner": {
     "name": "pedro-angel",
     "url": "https://github.com/pedro-angel"
@@ -23,15 +23,12 @@
     {
       "name": "bambu-retarget",
       "description": "Re-target a multi-part Bambu Studio 3MF to one plate on a Bambu Lab A1 with AMS, with joint clearances restored after scaling.",
-      "version": "0.1.0",
       "author": {
         "name": "pedro-angel"
       },
       "source": {
         "source": "github",
-        "repo": "pedro-angel/bambu-retarget",
-        "ref": "v0.1.0",
-        "sha": "d076af82819adef5ad8675d880de060801bdfdc9"
+        "repo": "pedro-angel/bambu-retarget"
       }
     }
   ]
