@@ -5,16 +5,19 @@
     "name": "pedro-angel",
     "url": "https://github.com/pedro-angel"
   },
+  "renames": {
+    "claude-agent-methodology": "engineering-discipline"
+  },
   "plugins": [
     {
-      "name": "claude-agent-methodology",
+      "name": "engineering-discipline",
       "description": "Engineering methodology for Claude Code agents — the skills tier.",
       "author": {
         "name": "pedro-angel"
       },
       "source": {
         "source": "github",
-        "repo": "pedro-angel/claude-agent-methodology"
+        "repo": "pedro-angel/engineering-discipline"
       }
     },
     {
