@@ -15,7 +15,7 @@ Each entry takes one of three forms, chosen per plugin:
 
 ```bash
 claude plugin marketplace add pedro-angel/claude-plugins
-claude plugin install claude-agent-methodology@pedro-angel
+claude plugin install engineering-discipline@pedro-angel
 ```
 
 Or declare it in a repository's `.claude/settings.json`, so anyone who trusts that project gets
@@ -26,7 +26,7 @@ it without a separate prompt:
   "extraKnownMarketplaces": {
     "pedro-angel": { "source": { "source": "github", "repo": "pedro-angel/claude-plugins" } }
   },
-  "enabledPlugins": { "claude-agent-methodology@pedro-angel": true }
+  "enabledPlugins": { "engineering-discipline@pedro-angel": true }
 }
 ```
 
@@ -34,7 +34,7 @@ it without a separate prompt:
 
 | Plugin | Source | Form |
 | :--- | :--- | :--- |
-| `claude-agent-methodology` | [pedro-angel/claude-agent-methodology](https://github.com/pedro-angel/claude-agent-methodology) | follows `main` |
+| `engineering-discipline` | [pedro-angel/engineering-discipline](https://github.com/pedro-angel/engineering-discipline) | follows `main` |
 | `bambu-retarget` | [pedro-angel/bambu-retarget](https://github.com/pedro-angel/bambu-retarget) | follows `main` |
 | `course-authoring` | [plugins/course-authoring](plugins/course-authoring) | in this repository |
 
@@ -50,12 +50,23 @@ Marketplaces, or run `claude plugin marketplace update pedro-angel` and
 
 ## How a pin works
 
-No entry is pinned today. Until 2026-12-07 `claude-agent-methodology` was pinned by tag and
+No entry is pinned today. Until 2026-12-07 `engineering-discipline` (then named
+`claude-agent-methodology`) was pinned by tag and
 commit so that every update was a reviewed edit here; the owner retired that requirement, and
 review now happens in the pull request to the plugin's own repository.
 
 To pin an entry, give its source both a `ref` and a `sha`: when both are present the `sha` is the
 effective pin, and Claude Code checks out that commit directly.
+
+## Renamed plugins
+
+The top-level `renames` map in `.claude-plugin/marketplace.json` records every former plugin name
+and its current one, so Claude Code migrates existing installs and their `enabledPlugins` keys.
+It is append-only: a second rename adds an entry and leaves the first in place.
+
+| Former name | Current name | Date |
+| :--- | :--- | :--- |
+| `claude-agent-methodology` | `engineering-discipline` | 2026-12-08 |
 
 ## Adding a plugin
 
