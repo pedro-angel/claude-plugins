@@ -9,15 +9,12 @@
     {
       "name": "claude-agent-methodology",
       "description": "Engineering methodology for Claude Code agents — the skills tier.",
-      "version": "0.3.1",
       "author": {
         "name": "pedro-angel"
       },
       "source": {
         "source": "github",
-        "repo": "pedro-angel/claude-agent-methodology",
-        "ref": "v0.3.1",
-        "sha": "0d31dd72b54103dd0c0013b1d5a8827fbaa31108"
+        "repo": "pedro-angel/claude-agent-methodology"
       }
     },
     {
