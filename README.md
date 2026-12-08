@@ -9,7 +9,7 @@ Each entry takes one of three forms, chosen per plugin:
 - **Pinned** to a tag and an exact commit of the plugin's own repository: an update is a reviewed
   edit here. Available, not used by any entry today.
 - **In this repository**, under `plugins/<name>/` with a relative-path source: for small plugins
-  that do not need a repository of their own. None yet.
+  that do not need a repository of their own.
 
 ## Use it
 
@@ -36,6 +36,7 @@ it without a separate prompt:
 | :--- | :--- | :--- |
 | `claude-agent-methodology` | [pedro-angel/claude-agent-methodology](https://github.com/pedro-angel/claude-agent-methodology) | follows `main` |
 | `bambu-retarget` | [pedro-angel/bambu-retarget](https://github.com/pedro-angel/bambu-retarget) | follows `main` |
+| `course-authoring` | [plugins/course-authoring](plugins/course-authoring) | in this repository |
 
 ## Updates
 

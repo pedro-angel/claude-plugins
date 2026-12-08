@@ -1,0 +1,8 @@
+{
+  "name": "course-authoring",
+  "description": "Agents for building a short practical course: design, writing, teacher review, and trial runs by a novice and an expert student.",
+  "author": {
+    "name": "pedro-angel"
+  },
+  "repository": "https://github.com/pedro-angel/claude-plugins"
+}
