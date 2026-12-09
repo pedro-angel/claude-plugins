@@ -11,7 +11,7 @@
   "plugins": [
     {
       "name": "engineering-discipline",
-      "description": "Engineering methodology for Claude Code agents — the skills tier.",
+      "description": "Engineering discipline for Claude Code agents: 17 skills on design scope, verification, change control, security boundaries and agent safety.",
       "author": {
         "name": "pedro-angel"
       },
