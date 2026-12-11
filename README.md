@@ -44,6 +44,12 @@ Claude Code installs a new copy only when a plugin's computed version changes. F
 follows `main` that is every new commit; a plugin that declares a `version` in its manifest or
 here is fixed until that value changes, so such entries declare none.
 
+claude.ai (claude.ai/customize/plugins) works differently: it syncs this marketplace when a pull
+request merges here or on "Re-sync", and skips the sync when this repository has no new commit
+since the last one. A merge in a plugin's own repository alone does not reach claude.ai, so a
+release meant for it gets a line in [CHANGELOG.md](CHANGELOG.md), and merging that line triggers
+the sync ([support article](https://support.claude.com/en/articles/13837433-manage-plugins-for-your-organization)).
+
 Auto-update is off by default for this marketplace. Turn it on per machine in `/plugin` >
 Marketplaces, or run `claude plugin marketplace update pedro-angel` and
 `claude plugin update <plugin>@pedro-angel`.
