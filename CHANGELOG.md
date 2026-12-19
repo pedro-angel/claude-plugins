@@ -10,8 +10,9 @@ Updates), so a plugin release that should reach claude.ai gets a line here.
 ### Changed
 
 - `engineering-discipline` ships `main` at
-  [360c199](https://github.com/pedro-angel/engineering-discipline/commit/360c19919e0c9fe47d5b2bc1936bb783225984f7):
-  a new skill, `root-cause-before-fix`, for failures outside code (18 skills).
+  [0644ca8](https://github.com/pedro-angel/engineering-discipline/commit/0644ca80082b8b621b334dcc2401776bbe13dd41):
+  a new skill, `root-cause-before-fix`, for failures outside code (18 skills), and an always-on
+  rule that loads it when something went wrong.
 
 ## 2026-12-11
 
