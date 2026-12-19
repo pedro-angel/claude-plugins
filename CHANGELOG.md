@@ -5,6 +5,14 @@ Which plugin releases this catalog ships. Format:
 claude.ai syncs this marketplace only when this repository gets a new commit (see README.md,
 Updates), so a plugin release that should reach claude.ai gets a line here.
 
+## 2026-12-19
+
+### Changed
+
+- `engineering-discipline` ships `main` at
+  [360c199](https://github.com/pedro-angel/engineering-discipline/commit/360c19919e0c9fe47d5b2bc1936bb783225984f7):
+  a new skill, `root-cause-before-fix`, for failures outside code (18 skills).
+
 ## 2026-12-11
 
 ### Changed
