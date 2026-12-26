@@ -120,6 +120,16 @@ class ConfigTests(unittest.TestCase):
             with self.assertRaises(ua.AuditError):
                 ua.load_config(path)
 
+    def test_requested_entry_needs_session_and_reason(self):
+        with tempfile.TemporaryDirectory() as d:
+            for extra in ['session = "s-1"\n', 'session = "s-1"\nreason = ""\n',
+                          'session = "s-1"\nreason = "x"\nmodel = "y"\n']:
+                path = write(Path(d) / "c.toml", CONFIG + "\n[[policy.requested]]\n" + extra)
+                with self.assertRaises(ua.AuditError):
+                    ua.load_config(path)
+            path = write(Path(d) / "c.toml", CONFIG + '\n[[policy.requested]]\nsession = "s-1"\nreason = "x"\n')
+            self.assertEqual(ua.load_config(path)["policy"]["requested"][0]["session"], "s-1")
+
     def test_prefix_with_a_quote_is_refused(self):
         with tempfile.TemporaryDirectory() as d:
             path = write(Path(d) / "c.toml", CONFIG.replace('"claude-mythos-"', '"a\\"b"'))
@@ -255,8 +265,19 @@ class ReportTests(unittest.TestCase):
 
     def test_categories(self):
         self.assertEqual(self.data["premium_by_category_usd"], {
-            "expected": 30.0, "helper agents": 5.0, "auxiliary calls": 0.0, "short runs": 5.0, "long sessions": 60.0})
+            "expected": 30.0, "requested": 0.0, "helper agents": 5.0, "auxiliary calls": 0.0, "short runs": 5.0,
+            "long sessions": 60.0})
         self.assertEqual(self.data["premium_sessions_by_category"]["short runs"], 10)
+
+    def test_a_requested_session_is_counted_apart_except_its_helpers(self):
+        cfg = dict(self.cfg, policy=dict(self.cfg["policy"],
+                                         requested=[{"session": "c-long-1", "reason": "asked for it"}]))
+        md, data = ua.build_report(self.plan, self.dir / "results", cfg, {})
+        self.assertEqual(data["premium_by_category_usd"]["requested"], 60.0)
+        self.assertEqual(data["premium_by_category_usd"]["helper agents"], 5.0)
+        self.assertEqual(data["premium_by_category_usd"]["long sessions"], 0.0)
+        self.assertEqual(data["premium_outside_expected_usd"], 10.0)
+        self.assertIn("Premium usage the user asked for ([[policy.requested]]): 60.00 in 1 session, 60%", md)
 
     def test_titles_and_wording(self):
         self.assertIn("Example thread", self.md)

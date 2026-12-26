@@ -7,6 +7,11 @@ Updates), so a plugin release that should reach claude.ai gets a line here.
 
 ## 2026-12-26
 
+### Changed
+
+- `usage-audit`: an optional `[[policy.requested]]` list of sessions someone asked to run on a
+  premium model; the report counts their usage apart instead of as outside the policy.
+
 ### Added
 
 - `usage-audit`, in this repository: a repeatable audit of Claude Code usage by model from

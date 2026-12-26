@@ -20,3 +20,10 @@ short_run_usd = 2.0
 [[policy.expected]]
 surface = "local"
 query_source = "main"
+
+# Sessions someone asked to run on a premium model. Their main-thread premium usage is counted
+# apart, as requested, not as outside the policy; their helper agents are still counted as helpers.
+# `session` is the `session.id` or the `ccr.session.id` of the session; `reason` says who asked and where.
+# [[policy.requested]]
+# session = "cse_0123456789abcdef"
+# reason = "asked for in the request that started the session"

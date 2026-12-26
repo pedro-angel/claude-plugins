@@ -47,7 +47,10 @@ file); `W` is a working folder of the user's choice.
    such as Claude Code on the web's `get_session` with `session_` in place of `cse_`.
 7. **Report.** `python3 S/usage_audit.py report --plan W/plan.json --results W/results --config <config> [--titles W/titles.json] --out W/report.md --json W/report.json`.
 8. **Answer.** Lead with the premium share and the largest sources of premium usage outside
-   the policy's expected places, with amounts from the report. Link the report.
+   the policy's expected places, with amounts from the report. Usage in a session listed under
+   `[[policy.requested]]` was asked for: report it apart and never call it a deviation. A large
+   premium session that is not listed may still have been asked for: say that it is not listed,
+   not that nobody asked. Link the report.
 
 ## Rules
 

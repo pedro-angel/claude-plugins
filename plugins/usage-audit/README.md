@@ -22,7 +22,7 @@ model policy expects it.
   Honeycomb's MCP server.
 - `agents/usage-auditor.md`: a helper agent that runs the skill and returns the report.
 - `config.example.toml`: the settings (Honeycomb environment, weekly window, premium models,
-  where premium usage is expected).
+  where premium usage is expected, and the sessions someone asked to run on a premium model).
 
 ## Why the queries go through the MCP server
 

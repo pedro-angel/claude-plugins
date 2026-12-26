@@ -76,6 +76,9 @@ def load_config(path: Path) -> dict[str, Any]:
     for rule in cfg["policy"]["expected"]:
         if not set(rule) <= {"surface", "query_source"} or not rule:
             raise AuditError(f"config: an [[policy.expected]] rule may only set surface and query_source, got {rule}")
+    for entry in cfg["policy"].get("requested", []):
+        if set(entry) != {"session", "reason"} or not all(isinstance(v, str) and v for v in entry.values()):
+            raise AuditError(f"config: a [[policy.requested]] entry needs exactly a session and a reason, got {entry}")
     return cfg
 
 
@@ -271,9 +274,10 @@ def expected(row: dict[str, Any], rules: list[dict[str, str]]) -> bool:
     return any(all(row.get(k) == v for k, v in rule.items()) for rule in rules)
 
 
-CATEGORY_ORDER = ["expected", "helper agents", "auxiliary calls", "short runs", "long sessions"]
+CATEGORY_ORDER = ["expected", "requested", "helper agents", "auxiliary calls", "short runs", "long sessions"]
 CATEGORY_TEXT = {
     "expected": "where the policy expects it",
+    "requested": "sessions the user asked to run on a premium model ([[policy.requested]])",
     "helper agents": "helper agents (query_source subagent)",
     "auxiliary calls": "Claude Code's own small calls (query_source auxiliary)",
     "short runs": "short runs (session premium cost under the threshold)",
@@ -281,7 +285,12 @@ CATEGORY_TEXT = {
 }
 
 
+def requested_ids(policy: dict[str, Any]) -> set[str]:
+    return {e["session"] for e in policy.get("requested", [])}
+
+
 def classify(session_rows: list[dict[str, Any]], policy: dict[str, Any]) -> list[dict[str, Any]]:
+    asked = requested_ids(policy)
     totals: dict[str, float] = defaultdict(float)
     for r in session_rows:
         totals[r.get("session.id") or ""] += r.get("cost") or 0.0
@@ -289,6 +298,8 @@ def classify(session_rows: list[dict[str, Any]], policy: dict[str, Any]) -> list
     for r in session_rows:
         if expected(r, policy["expected"]):
             cat = "expected"
+        elif (r.get("session.id") in asked or r.get("ccr.session.id") in asked) and r.get("query_source") != "subagent":
+            cat = "requested"
         elif r.get("query_source") == "subagent":
             cat = "helper agents"
         elif r.get("query_source") == "auxiliary":
@@ -349,7 +360,7 @@ def build_report(plan: dict[str, Any], results_dir: Path, cfg: dict[str, Any],
     for s in sessions:
         by_cat[s["category"]] += s.get("cost") or 0.0
         cat_sessions[s["category"]].add(s.get("session.id"))
-    movable = sum(v for c, v in by_cat.items() if c != "expected")
+    movable = sum(v for c, v in by_cat.items() if c not in ("expected", "requested"))
 
     per_session: dict[str, dict[str, Any]] = {}
     for s in sessions:
@@ -374,10 +385,14 @@ def build_report(plan: dict[str, Any], results_dir: Path, cfg: dict[str, Any],
           "",
           f"- All models: {usd(total)}. Premium models ({', '.join(prefixes)}): {usd(premium_total)}, "
           f"{pct(premium_total, total)} of the total.",
-          f"- Premium usage outside the places the policy expects: {usd(movable)}, "
-          f"{pct(movable, premium_total)} of premium usage.",
           ]
-    for cat in CATEGORY_ORDER[1:]:
+    if by_cat.get("requested"):
+        n = len(cat_sessions["requested"])
+        md.append(f"- Premium usage the user asked for ([[policy.requested]]): {usd(by_cat['requested'])} "
+                  f"in {n} session{'' if n == 1 else 's'}, {pct(by_cat['requested'], premium_total)} of premium usage.")
+    md.append(f"- Premium usage outside the places the policy expects and not asked for: {usd(movable)}, "
+              f"{pct(movable, premium_total)} of premium usage.")
+    for cat in CATEGORY_ORDER[2:]:
         if by_cat.get(cat):
             n = len(cat_sessions[cat])
             md.append(f"  - {CATEGORY_TEXT[cat]}: {usd(by_cat[cat])} in {n} session{'' if n == 1 else 's'}")
