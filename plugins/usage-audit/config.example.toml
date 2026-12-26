@@ -1,7 +1,8 @@
 # usage-audit configuration. Copy it next to your reports, outside this plugin, and fill it in.
 
 [honeycomb]
-environment = "your-environment-slug"   # where Claude Code exports its metrics
+# Every environment Claude Code exports to. An environment left out is usage the report misses.
+environments = ["your-environment-slug"]
 dataset = "metrics"                     # Claude Code's metrics land in the managed metrics dataset
 
 [window]
@@ -14,6 +15,14 @@ week_start_time = "00:00"               # local time of that reset
 premium_model_prefixes = ["claude-fable-", "claude-mythos-"]
 # A session whose premium cost stays under this many US dollars counts as a short run.
 short_run_usd = 2.0
+# Every session, role and model at or above this cost is listed with what the work was, who
+# chose the model and whether it was asked for.
+large_item_usd = 5.0
+# A cold request that writes at least this many tokens counts as an old session woken. Set it
+# above the size of a new session, which you find in the first run's data.
+reload_tokens = 130000
+# Usage of any model not in this list is reported as an older version. Leave it out to skip that.
+latest_models = ["claude-fable-5-2", "claude-opus-5-6", "claude-sonnet-5-6", "claude-haiku-5-5"]
 
 # Where premium usage is expected. Each rule may set `surface` (local or cloud) and
 # `query_source` (main, subagent or auxiliary); a row matching every key of one rule is expected.
@@ -27,3 +36,12 @@ query_source = "main"
 # [[policy.requested]]
 # session = "cse_0123456789abcdef"
 # reason = "asked for in the request that started the session"
+
+# Prices in US dollars per million tokens, to split each model's cost by type of token. Optional.
+# Check them against https://platform.claude.com/docs/en/about-claude/pricing before each audit.
+# cacheCreation depends on how long the cache lives: this is the one-hour price.
+# [prices."claude-opus-5-6"]
+# input = 4.0
+# cacheCreation = 8.0
+# cacheRead = 0.20
+# output = 20.0

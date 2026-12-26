@@ -120,6 +120,12 @@ class ConfigTests(unittest.TestCase):
             with self.assertRaises(ua.AuditError):
                 ua.load_config(path)
 
+    def test_large_item_threshold_must_be_positive(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = write(Path(d) / "c.toml", CONFIG.replace("short_run_usd = 2.0", "short_run_usd = 2.0\nlarge_item_usd = 0"))
+            with self.assertRaises(ua.AuditError):
+                ua.load_config(path)
+
     def test_requested_entry_needs_session_and_reason(self):
         with tempfile.TemporaryDirectory() as d:
             for extra in ['session = "s-1"\n', 'session = "s-1"\nreason = ""\n',
@@ -138,20 +144,48 @@ class ConfigTests(unittest.TestCase):
 
 
 class PlanTests(unittest.TestCase):
-    def test_plan_has_four_queries_with_absolute_times(self):
+    def test_plan_has_fixed_queries_with_absolute_times(self):
         with tempfile.TemporaryDirectory() as d:
             cfg = config(Path(d))
         start = dt.datetime(2026, 12, 25, 8, 0, tzinfo=UTC)
         end = dt.datetime(2026, 12, 26, 7, 24, tzinfo=UTC)
         plan = ua.build_plan(cfg, start, end, "test")
         self.assertEqual([q["id"] for q in plan["queries"]],
-                         ["cost_by_dimension", "tokens_by_model", "cost_by_day", "premium_sessions"])
+                         [f"{q}@example-env" for q in ["cost_by_dimension", "tokens_by_model", "cost_by_day",
+                                                        "premium_sessions", "large_items", "reloads"]])
         for q in plan["queries"]:
             self.assertEqual(q["query_spec"]["from"], str(int(start.timestamp())))
             self.assertEqual(q["query_spec"]["to"], str(int(end.timestamp())))
             self.assertEqual(q["query_spec"]["limit"], 1000)
         premium = plan["queries"][3]["query_spec"]["calculated_fields"][1]["expression"]
         self.assertEqual(premium, 'OR(STARTS_WITH($model, "claude-fable-"), STARTS_WITH($model, "claude-mythos-"))')
+
+    def test_plan_repeats_every_query_for_every_environment(self):
+        with tempfile.TemporaryDirectory() as d:
+            text = CONFIG.replace('environment = "example-env"', 'environments = ["env-a", "env-b"]')
+            cfg = ua.load_config(write(Path(d) / "c.toml", text))
+        plan = ua.build_plan(cfg, dt.datetime(2026, 12, 25, tzinfo=UTC), dt.datetime(2026, 12, 26, tzinfo=UTC), "t")
+        self.assertEqual(len(plan["queries"]), 12)
+        by_env = {q["environment_slug"] for q in plan["queries"] if q["id"].startswith("cost_by_day@")}
+        self.assertEqual(by_env, {"env-a", "env-b"})
+        for q in plan["queries"]:
+            events = q["id"].startswith("reloads@")
+            self.assertEqual(q.get("environment_wide_query", False), events)
+            self.assertEqual("dataset_slug" in q, not events)
+
+    def test_config_needs_exactly_one_way_to_name_environments(self):
+        with tempfile.TemporaryDirectory() as d:
+            for line in ['', 'environment = "a"\nenvironments = ["a"]', 'environments = []',
+                         'environments = ["a", "a"]', 'environments = ["../a"]']:
+                path = write(Path(d) / "c.toml", CONFIG.replace('environment = "example-env"', line))
+                with self.assertRaises(ua.AuditError):
+                    ua.load_config(path)
+
+    def test_a_price_needs_every_token_type(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = write(Path(d) / "c.toml", CONFIG + '\n[prices."claude-opus-5-6"]\noutput = 20\n')
+            with self.assertRaisesRegex(ua.AuditError, "needs exactly"):
+                ua.load_config(path)
 
     def test_plan_refuses_an_end_in_the_future(self):
         with tempfile.TemporaryDirectory() as d:
@@ -187,15 +221,29 @@ class CollectTests(unittest.TestCase):
         self.assertEqual(sorted(p.name for p in (self.dir / "out").iterdir()),
                          sorted(f"{qid}.json" for qid in self.specs))
 
+    def test_large_items_may_cut_off_only_small_rows(self):
+        results = {qid: result(spec, []) for qid, spec in self.specs.items()}
+        results["large_items@example-env"] = result(self.specs["large_items@example-env"], [{"cost": 9.0}, {"cost": 1.0}], other=3.0)
+        ua.collect(self.plan, self.urls, self.dir / "out", fetch=self.fetcher(results))
+        results["large_items@example-env"] = result(self.specs["large_items@example-env"], [{"cost": 9.0}, {"cost": 6.0}], other=3.0)
+        with self.assertRaisesRegex(ua.AuditError, "cut off"):
+            ua.collect(self.plan, self.urls, self.dir / "out2", fetch=self.fetcher(results))
+
+    def test_other_queries_may_not_cut_off_rows(self):
+        results = {qid: result(spec, []) for qid, spec in self.specs.items()}
+        results["premium_sessions@example-env"] = result(self.specs["premium_sessions@example-env"], [{"cost": 1.0}], other=3.0)
+        with self.assertRaisesRegex(ua.AuditError, "more groups"):
+            ua.collect(self.plan, self.urls, self.dir / "out", fetch=self.fetcher(results))
+
     def test_a_different_time_range_is_refused(self):
         results = {qid: result(spec, []) for qid, spec in self.specs.items()}
-        results["cost_by_day"]["template"]["end_time"] -= 60  # Honeycomb clamped the end
+        results["cost_by_day@example-env"]["template"]["end_time"] -= 60  # Honeycomb clamped the end
         with self.assertRaisesRegex(ua.AuditError, "time range"):
             ua.collect(self.plan, self.urls, self.dir / "out", fetch=self.fetcher(results))
 
     def test_a_different_filter_is_refused(self):
         results = {qid: result(spec, []) for qid, spec in self.specs.items()}
-        results["premium_sessions"]["template"]["filters"].pop()
+        results["premium_sessions@example-env"]["template"]["filters"].pop()
         with self.assertRaisesRegex(ua.AuditError, "filters"):
             ua.collect(self.plan, self.urls, self.dir / "out", fetch=self.fetcher(results))
 
@@ -248,10 +296,24 @@ class ReportTests(unittest.TestCase):
                 *[{"session.id": f"s-short-{i}", "surface": "cloud", "query_source": "main",
                    "service.name": "svc-c", "cost": 0.5} for i in range(10)],
             ],
+            "large_items": [
+                {"session.id": "s-long-1", "ccr.session.id": "c-long-1", "surface": "cloud", "query_source": "main",
+                 "model": fable, "service.name": "svc-b", "cost": 60.0, "first": 1798192800, "last": 1798196400},
+                {"session.id": "s-local-1", "surface": "local", "query_source": "main", "model": fable,
+                 "service.name": "svc-a", "cost": 30.0, "first": 1798192800, "last": 1798192900},
+                {"session.id": "s-long-1", "ccr.session.id": "c-long-1", "surface": "cloud",
+                 "query_source": "subagent", "model": opus, "service.name": "svc-b", "cost": 10.0,
+                 "first": 1798192800, "last": 1798192900},
+                {"session.id": "s-small", "surface": "cloud", "query_source": "main", "model": opus,
+                 "service.name": "svc-b", "cost": 4.0, "first": 1798192800, "last": 1798192900},
+            ],
         }
         results = self.dir / "results"
         results.mkdir()
-        for qid, rows in data.items():
+        data["reloads"] = [{"session.id": "s-long-1", "ccr.session.id": "c-long-1", "service.name": "svc-b",
+                            "model": fable, "requests": 2, "cost": 9.0, "written": 500_000}]
+        for name, rows in data.items():
+            qid = f"{name}@example-env"
             (results / f"{qid}.json").write_text(json.dumps(result(specs[qid], rows)), encoding="utf-8")
         self.md, self.data = ua.build_report(self.plan, results, self.cfg, {"c-long-1": "Example thread"})
 
@@ -279,10 +341,75 @@ class ReportTests(unittest.TestCase):
         self.assertEqual(data["premium_outside_expected_usd"], 10.0)
         self.assertIn("Premium usage the user asked for ([[policy.requested]]): 60.00 in 1 session, 60%", md)
 
+    def test_large_items_say_unknown_unless_a_note_or_the_config_says(self):
+        items = {(i["session"], i["role"]): i for i in self.data["large_items"]}
+        self.assertEqual(sorted(items), [("c-long-1", "helper agents"), ("c-long-1", "main"), ("s-local-1", "main")])
+        self.assertEqual(items[("c-long-1", "main")]["title"], "Example thread")
+        self.assertEqual(items[("c-long-1", "main")]["chosen_by"], "unknown")
+        self.assertEqual(items[("c-long-1", "main")]["asked"], "unknown")
+        self.assertEqual(items[("s-local-1", "main")]["asked"], "the policy expects it")
+        self.assertEqual(items[("c-long-1", "main")]["first"], "12-25 10:00")
+
+    def test_notes_and_requested_fill_the_large_items(self):
+        cfg = dict(self.cfg, policy=dict(self.cfg["policy"],
+                                         requested=[{"session": "c-long-1", "reason": "asked in the first message"}]))
+        notes = {"c-long-1": {"title": "Example thread", "chosen_by": "the session that started it",
+                              "how": "start call", "helpers_chosen_by": "the session itself",
+                              "helpers_asked": "no", "helpers_how": "launch call names the model"}}
+        md, data = ua.build_report(self.plan, self.dir / "results", cfg, notes)
+        items = {(i["session"], i["role"]): i for i in data["large_items"]}
+        self.assertEqual(items[("c-long-1", "main")]["asked"], "yes: asked in the first message")
+        self.assertEqual(items[("c-long-1", "main")]["chosen_by"], "the session that started it")
+        self.assertEqual(items[("c-long-1", "helper agents")]["chosen_by"], "the session itself")
+        self.assertEqual(items[("c-long-1", "helper agents")]["asked"], "no")
+        self.assertIn("| c-long-1 | Example thread | cloud | svc-b | main | claude-fable-5-2 | 60.00 |", md)
+
+    def test_older_model_versions_are_flagged_only_when_the_config_names_the_latest(self):
+        self.assertEqual(self.data["older_versions"], [])
+        self.assertNotIn("Older model versions", self.md)
+        cfg = dict(self.cfg, policy=dict(self.cfg["policy"], latest_models=["claude-fable-5-2"]))
+        md, data = ua.build_report(self.plan, self.dir / "results", cfg, {})
+        self.assertEqual(data["older_versions"], [
+            {"model": "claude-opus-5-6", "service": "svc-b", "surface": "cloud", "cost": 300.0}])
+        self.assertIn("Models that are not the latest version: 300.00, 75% of the total (claude-opus-5-6).", md)
+
     def test_titles_and_wording(self):
         self.assertIn("Example thread", self.md)
         self.assertIn("not how much of a plan's usage limit it used", self.md)
         self.assertIn("| claude-fable-5-2 | 100.00 | 25% | 5.00 |", self.md)
+
+    def test_old_sessions_woken_are_listed(self):
+        self.assertIn("In total 2 times, 9.00.", self.md)
+        self.assertIn("| c-long-1 | Example thread | svc-b | claude-fable-5-2 | 2 | 0.50 | 9.00 |", self.md)
+
+    def test_usage_from_other_records_is_added_and_kept_apart(self):
+        external = ua.check_external([{"what": "Review runs", "usd": 100.0, "by_model": {"claude-fable-5-2": 100.0},
+                                       "source": "their saved results", "work": "Reviews", "chosen_by": "nobody"}])
+        md, data = ua.build_report(self.plan, self.dir / "results", self.cfg,
+                                   {"c-long-1": {"title": "Example thread", "work": "Build"}}, external)
+        self.assertEqual((data["total_usd"], data["all_usd"], data["all_premium_usd"]), (400.0, 500.0, 200.0))
+        self.assertIn("**All usage found: 500.00. Premium models: 200.00, 40%.** Of this, 100.00 (20%)", md)
+        self.assertIn("| Review runs | 100.00 | claude-fable-5-2 100.00 | nobody | unknown | their saved results |", md)
+        self.assertEqual([(w["work"], w["cost"], w["premium"], w["sessions"]) for w in data["by_work"]],
+                         [("Reviews", 100.0, 100.0, 0), ("Build", 70.0, 60.0, 1), ("not assigned", 34.0, 30.0, 2)])
+
+    def test_external_usage_needs_a_source_and_must_add_up(self):
+        good = {"what": "x", "usd": 1.0, "by_model": {"m": 1.0}, "source": "record"}
+        ua.check_external([good])
+        for bad in [{**good, "source": ""}, {**good, "usd": 2.0}, {**good, "extra": 1}, {"what": "x"}]:
+            with self.assertRaises(ua.AuditError):
+                ua.check_external([bad])
+
+    def test_cost_split_uses_the_configured_prices(self):
+        self.assertNotIn("What the money goes to", self.md)
+        cfg = dict(self.cfg, prices={"claude-fable-5-2": {"input": 8, "output": 40, "cacheRead": 0.2, "cacheCreation": 16}})
+        md, data = ua.build_report(self.plan, self.dir / "results", cfg, {})
+        self.assertEqual(data["cost_split_usd"][0]["output"], 80.0)
+        self.assertIn("| claude-fable-5-2 | 0.00 | 80.00 | 0.00 | 0.00 |", md)
+
+    def test_a_plan_of_an_older_version_is_refused(self):
+        with self.assertRaisesRegex(ua.AuditError, "plan version"):
+            ua.build_report({**self.plan, "plan_version": 2}, self.dir / "results", self.cfg)
 
     def test_the_same_input_gives_the_same_report(self):
         md, data = ua.build_report(self.plan, self.dir / "results", self.cfg, {"c-long-1": "Example thread"})
