@@ -38,6 +38,14 @@
         "name": "pedro-angel"
       },
       "source": "./plugins/course-authoring"
+    },
+    {
+      "name": "usage-audit",
+      "description": "Repeatable audit of Claude Code usage by model, from Claude Code's OpenTelemetry metrics in Honeycomb: where premium-model usage goes and which of it a model policy would move.",
+      "author": {
+        "name": "pedro-angel"
+      },
+      "source": "./plugins/usage-audit"
     }
   ]
 }

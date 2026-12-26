@@ -1,0 +1,22 @@
+# usage-audit configuration. Copy it next to your reports, outside this plugin, and fill it in.
+
+[honeycomb]
+environment = "your-environment-slug"   # where Claude Code exports its metrics
+dataset = "metrics"                     # Claude Code's metrics land in the managed metrics dataset
+
+[window]
+timezone = "Europe/Berlin"              # the timezone your plan's weekly limit resets in
+week_starts = "monday"                  # the weekday the weekly limit resets
+week_start_time = "00:00"               # local time of that reset
+
+[policy]
+# Models counted as premium. Each is a prefix of the `model` attribute.
+premium_model_prefixes = ["claude-fable-", "claude-mythos-"]
+# A session whose premium cost stays under this many US dollars counts as a short run.
+short_run_usd = 2.0
+
+# Where premium usage is expected. Each rule may set `surface` (local or cloud) and
+# `query_source` (main, subagent or auxiliary); a row matching every key of one rule is expected.
+[[policy.expected]]
+surface = "local"
+query_source = "main"

@@ -5,6 +5,13 @@ Which plugin releases this catalog ships. Format:
 claude.ai syncs this marketplace only when this repository gets a new commit (see README.md,
 Updates), so a plugin release that should reach claude.ai gets a line here.
 
+## 2026-12-26
+
+### Added
+
+- `usage-audit`, in this repository: a repeatable audit of Claude Code usage by model from
+  Claude Code's metrics in Honeycomb, with a deterministic script, a skill and a helper agent.
+
 ## 2026-12-19
 
 ### Changed

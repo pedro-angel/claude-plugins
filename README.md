@@ -37,6 +37,7 @@ it without a separate prompt:
 | `engineering-discipline` | [pedro-angel/engineering-discipline](https://github.com/pedro-angel/engineering-discipline) | follows `main` |
 | `bambu-retarget` | [pedro-angel/bambu-retarget](https://github.com/pedro-angel/bambu-retarget) | follows `main` |
 | `course-authoring` | [plugins/course-authoring](plugins/course-authoring) | in this repository |
+| `usage-audit` | [plugins/usage-audit](plugins/usage-audit) | in this repository |
 
 ## Updates
 
