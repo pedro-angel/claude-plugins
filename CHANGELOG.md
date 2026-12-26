@@ -7,6 +7,18 @@ Updates), so a plugin release that should reach claude.ai gets a line here.
 
 ## 2026-12-26
 
+### Changed
+
+- `usage-audit` now covers a whole audit, not only its figures. The skill leads a session through
+  the scope, the usage the telemetry misses, the work each amount belongs to, causes, priced
+  alternatives and findings. A new agent, `usage-audit-reviewer`, reads the draft as its customer.
+- `usage-audit` figures: several Honeycomb environments in one report, usage recovered from other
+  records, cost by piece of work, every large item with who chose its model and whether it was
+  asked for, old sessions woken, cost by type of token, and older model versions. Plans and
+  results of the earlier version have to be made again.
+- `usage-audit`: an optional `[[policy.requested]]` list of sessions someone asked to run on a
+  premium model; the report counts their usage apart instead of as outside the policy.
+
 ### Added
 
 - `usage-audit`, in this repository: a repeatable audit of Claude Code usage by model from

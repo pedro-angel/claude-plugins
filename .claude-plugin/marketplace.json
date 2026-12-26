@@ -41,7 +41,7 @@
     },
     {
       "name": "usage-audit",
-      "description": "Repeatable audit of Claude Code usage by model, from Claude Code's OpenTelemetry metrics in Honeycomb: where premium-model usage goes and which of it a model policy would move.",
+      "description": "Repeatable audit of Claude Code usage: what each piece of work cost, who chose the model, why it cost that much and what to change, on figures computed from Claude Code's OpenTelemetry data in Honeycomb.",
       "author": {
         "name": "pedro-angel"
       },

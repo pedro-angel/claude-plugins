@@ -1,9 +1,8 @@
 # usage-audit
 
-A repeatable audit of Claude Code usage by model, from Claude Code's own OpenTelemetry metrics in
-[Honeycomb](https://www.honeycomb.io/). It answers: how much of the usage went to premium models
-(Claude Fable, Claude Mythos), where it came from, and how much of it falls outside the places a
-model policy expects it.
+A repeatable audit of Claude Code usage. It answers what the usage bought, why it cost that much,
+what was avoidable and what to change. Its figures come from Claude Code's own OpenTelemetry data in
+[Honeycomb](https://www.honeycomb.io/).
 
 ## Install
 
@@ -13,16 +12,32 @@ model policy expects it.
 
 ## Parts
 
+- `skills/usage-audit`: the method, in four parts: scope, figures, analysis, and the audit itself.
 - `scripts/usage_audit.py`: the deterministic part, Python 3.11+, standard library only.
-  - `plan` writes four fixed Honeycomb queries for a window, with absolute times.
+  - `plan` writes six fixed Honeycomb queries per environment for a window, with absolute times.
   - `collect` downloads each query's result and refuses it unless Honeycomb ran exactly the
     planned query and no group was cut off.
   - `report` computes a Markdown report (and JSON) from the downloaded results.
-- `skills/usage-audit`: the procedure a session follows, including running the queries through
-  Honeycomb's MCP server.
-- `agents/usage-auditor.md`: a helper agent that runs the skill and returns the report.
-- `config.example.toml`: the settings (Honeycomb environment, weekly window, premium models,
-  where premium usage is expected).
+- `agents/usage-auditor.md`: collects the figures, so that the query results stay out of the main
+  session.
+- `agents/usage-audit-reviewer.md`: reads the draft as the customer who pays for it, and checks its
+  figures against the data. Read-only.
+- `config.example.toml`: the settings (Honeycomb environments, weekly window, premium models and
+  where they are expected, sessions someone asked to run on one, latest versions, prices).
+
+## What is computed and what is judged
+
+The script computes every figure in the report. A session cannot get these from the telemetry, so
+it writes them in two optional files that the report reads:
+
+- **Session notes**: what each session was for, which piece of work it belongs to, who chose the
+  model, whether it was asked for, and the record that shows it.
+- **External usage**: cost recovered from other records, each with its source. Claude Code does not
+  pass its telemetry settings to the processes it starts
+  ([documentation](https://code.claude.com/docs/en/monitoring-usage)), so a script that runs
+  `claude -p` inside a session is missing from the telemetry.
+
+Causes, outcomes and recommendations are the session's judgement, guided by the skill.
 
 ## Why the queries go through the MCP server
 
@@ -31,18 +46,17 @@ queries on every plan and returns a link to each result's JSON, which includes t
 ran. The script downloads that JSON and compares the query with the plan, so a result cannot
 silently come from a changed query.
 
-## What the report measures
+## What the amounts mean
 
-US dollars at API list prices, as Claude Code computes them (`claude_code.cost.usage`), and
-tokens by type (`claude_code.token.usage`), split by `model`, `query_source`, `effort`,
-`service.name` and session. It does not measure the percentage of a subscription's usage limits;
-only the plan's usage page shows that. Usage outside Claude Code (claude.ai chat, the chat apps)
-and hosts that do not export metrics are not in the data.
+US dollars at API list prices, as Claude Code computes them (`claude_code.cost.usage`). They compare
+pieces of work with each other. They are not a bill, and not a percentage of a subscription's usage
+limits; only the plan's usage page shows that. Usage outside Claude Code (claude.ai chat, the chat
+apps) and hosts that export nothing are not in the data.
 
 ## Tests
 
 ```sh
-python3 -m unittest discover -s tests
+python3 -B -m unittest discover -s tests
 ```
 
 The tests use synthetic data only.
